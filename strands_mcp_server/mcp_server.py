@@ -378,6 +378,10 @@ def _start_mcp_server(
                 # Note: For stdio transport, we should force non_interactive=True to avoid
                 # stdin/stdout conflicts. However, most Strands tools don't have this
                 # parameter yet, so we call normally and let the tool handle it.
+                #
+                # record_direct_tool_call=False: a recorded call needs the agent's lock, which
+                # is already held in stdio mode because the server itself runs inside a direct
+                # tool call. It also keeps client calls out of the agent's message history.
                 tool_caller = getattr(agent.tool, name.replace("-", "_"))
 
                 # For stdio transport, try to pass non_interactive=True if the tool supports it
@@ -385,13 +389,13 @@ def _start_mcp_server(
                 if _transport == "stdio":
                     try:
                         # Try calling with non_interactive parameter
-                        result = tool_caller(**arguments, non_interactive=True)
+                        result = tool_caller(record_direct_tool_call=False, **arguments, non_interactive=True)
                     except TypeError:
                         # Tool doesn't support non_interactive, call normally
                         logger.debug(f"Tool '{name}' doesn't support non_interactive parameter")
-                        result = tool_caller(**arguments)
+                        result = tool_caller(record_direct_tool_call=False, **arguments)
                 else:
-                    result = tool_caller(**arguments)
+                    result = tool_caller(record_direct_tool_call=False, **arguments)
 
                 logger.debug(f"Tool '{name}' execution complete")
 
